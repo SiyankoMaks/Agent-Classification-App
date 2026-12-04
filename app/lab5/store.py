@@ -60,12 +60,14 @@ class Store:
             raise Denied('Операция не разрешена')
         return actor
 
-    def history(self, actor):
+    def history(self, actor, *, limit=100, before=None):
+        cursor = 'AND id < :before' if before is not None else ''
         with self.engine.connect() as connection:
-            return [dict(row) for row in execute(connection, '''
+            return [dict(row) for row in execute(connection, f'''
                 SELECT id,kind,status,created_at,finished_at FROM lab_run
-                WHERE actor_id=:actor OR :admin ORDER BY id DESC LIMIT 100
-                ''', actor=actor['id'], admin=actor['role'] == 'admin').mappings()]
+                WHERE (actor_id=:actor OR :admin) {cursor}
+                ORDER BY id DESC LIMIT :limit
+                ''', actor=actor['id'], admin=actor['role'] == 'admin', before=before, limit=limit).mappings()]
 
     def read_run(self, actor, run_id):
         with self.engine.connect() as connection:
