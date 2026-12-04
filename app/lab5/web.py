@@ -96,8 +96,11 @@ def home():
         <a href="/docs">интерактивный интерфейс API</a>. Для закрытых операций нужен ключ доступа.</p>
         <p>Профили и метки — только синтетические. Результат не является оценкой реального человека.</p>
         <form id="lookup"><label>Ключ <input name="token" type="password" required></label>
-        <label>Номер запуска <input name="run" inputmode="numeric" pattern="[0-9]{1,19}" required></label>
-        <button>Показать</button></form><p id="message" role="status"></p>
+        <label for="run">Номер сохранённого запуска</label>
+        <input id="run" name="run" inputmode="numeric" pattern="[0-9]{1,19}" aria-describedby="run-help" required>
+        <button>Показать</button>
+        <p id="run-help">Введите номер цифрами. История запусков доступна после авторизации в API через GET /runs.</p>
+        </form><p id="message" role="status"></p>
         <iframe id="result" title="Результат анализа" sandbox hidden style="width:100%;height:720px;border:1px solid #ddd"></iframe>
         <script>
           const form = document.getElementById('lookup');
