@@ -3,7 +3,7 @@ import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, Path, Security, UploadFile
+from fastapi import FastAPI, File, Form, Path, Query, Security, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, model_validator
@@ -162,8 +162,12 @@ def classify(request: Profile, authorization: HTTPAuthorizationCredentials = Sec
 
 
 @app.get('/runs')
-def history(authorization: HTTPAuthorizationCredentials = Security(bearer)):
-    return operation('history', authorization, lambda active, actor: active.history(actor))
+def history(
+    authorization: HTTPAuthorizationCredentials = Security(bearer),
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    before: Annotated[int | None, Query(ge=1, le=MAX_RUN_ID)] = None,
+):
+    return operation('history', authorization, lambda active, actor: active.history(actor, limit=limit, before=before))
 
 
 @app.get('/runs/{run_id}')
