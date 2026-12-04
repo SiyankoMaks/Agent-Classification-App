@@ -3,7 +3,7 @@ import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, Security, UploadFile
+from fastapi import FastAPI, File, Form, Path, Security, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, model_validator
@@ -17,6 +17,8 @@ from .store import Denied, Invalid, Store
 app = FastAPI(title='Лабораторная работа № 5 — обеспечивающие подсистемы')
 bearer = HTTPBearer(auto_error=False)
 Code = Annotated[str, Field(min_length=1, max_length=160)]
+MAX_RUN_ID = 2**63 - 1
+RunId = Annotated[int, Path(ge=1, le=MAX_RUN_ID)]
 
 
 class Split(BaseModel):
@@ -94,8 +96,11 @@ def home():
         <a href="/docs">интерактивный интерфейс API</a>. Для закрытых операций нужен ключ доступа.</p>
         <p>Профили и метки — только синтетические. Результат не является оценкой реального человека.</p>
         <form id="lookup"><label>Ключ <input name="token" type="password" required></label>
-        <label>Номер запуска <input name="run" type="number" min="1" required></label>
-        <button>Показать</button></form><p id="message" role="status"></p>
+        <label for="run">Номер сохранённого запуска</label>
+        <input id="run" name="run" inputmode="numeric" pattern="[0-9]{1,19}" aria-describedby="run-help" required>
+        <button>Показать</button>
+        <p id="run-help">Введите номер цифрами. История запусков доступна после авторизации в API через GET /runs.</p>
+        </form><p id="message" role="status"></p>
         <iframe id="result" title="Результат анализа" sandbox hidden style="width:100%;height:720px;border:1px solid #ddd"></iframe>
         <script>
           const form = document.getElementById('lookup');
@@ -162,12 +167,12 @@ def history(authorization: HTTPAuthorizationCredentials = Security(bearer)):
 
 
 @app.get('/runs/{run_id}')
-def run(run_id: int, authorization: HTTPAuthorizationCredentials = Security(bearer)):
+def run(run_id: RunId, authorization: HTTPAuthorizationCredentials = Security(bearer)):
     return operation('read', authorization, lambda active, actor: active.read_run(actor, run_id))
 
 
 @app.get('/runs/{run_id}/view', response_class=HTMLResponse)
-def view(run_id: int, authorization: HTTPAuthorizationCredentials = Security(bearer)):
+def view(run_id: RunId, authorization: HTTPAuthorizationCredentials = Security(bearer)):
     snapshot = operation('view', authorization, lambda active, actor: active.read_run(actor, run_id))
     rows = [row for row in table_rows(snapshot) if row[0] != 'прогноз']
     rows = ['<tr>' + ''.join(f'<td>{html.escape(display(value))}</td>' for value in row) + '</tr>' for row in rows]
@@ -189,11 +194,11 @@ def display(value):
 
 
 @app.post('/runs/{run_id}/comments')
-def comment(run_id: int, note: Note, authorization: HTTPAuthorizationCredentials = Security(bearer)):
+def comment(run_id: RunId, note: Note, authorization: HTTPAuthorizationCredentials = Security(bearer)):
     return operation('comment', authorization, lambda active, actor: {'id': add_comment(active, actor, run_id, note.body)})
 
 
 @app.get('/runs/{run_id}/export/{format_name}')
-def download(run_id: int, format_name: Literal['csv', 'xlsx', 'pdf'], authorization: HTTPAuthorizationCredentials = Security(bearer)):
+def download(run_id: RunId, format_name: Literal['csv', 'xlsx', 'pdf'], authorization: HTTPAuthorizationCredentials = Security(bearer)):
     body, media_type = operation('export', authorization, lambda active, actor: export(active.read_run(actor, run_id), format_name))
     return Response(body, media_type=media_type, headers={'Content-Disposition': f'attachment; filename=run-{run_id}.{format_name}'})
