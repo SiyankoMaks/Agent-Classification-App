@@ -111,13 +111,21 @@ def home():
                 headers: { Authorization: 'Bearer ' + fields.get('token') }, cache: 'no-store'
               });
               if (!response.ok) {
-                const body = await response.json();
-                throw new Error(typeof body.detail === 'string' ? body.detail : 'Проверьте номер запуска');
+                if (response.status >= 500) {
+                  message.textContent = 'Сервис временно недоступен. Повторите попытку позже.';
+                } else {
+                  const body = await response.json().catch(() => null);
+                  message.textContent = typeof body?.detail === 'string' ? body.detail :
+                    'Не удалось открыть результат (HTTP ' + response.status + '). Проверьте номер запуска и ключ.';
+                }
+                return;
               }
               result.srcdoc = await response.text();
               result.hidden = false;
               message.textContent = '';
-            } catch (error) { message.textContent = error.message; }
+            } catch {
+              message.textContent = 'Не удалось связаться с сервером. Проверьте подключение и повторите попытку.';
+            }
           });
         </script></main></html>'''
 
