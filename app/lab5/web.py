@@ -94,8 +94,11 @@ def home():
         <a href="/docs">интерактивный интерфейс API</a>. Для закрытых операций нужен ключ доступа.</p>
         <p>Профили и метки — только синтетические. Результат не является оценкой реального человека.</p>
         <form id="lookup"><label>Ключ <input name="token" type="password" required></label>
-        <label>Номер запуска <input name="run" type="number" min="1" required></label>
-        <button>Показать</button></form><p id="message" role="status"></p>
+        <label for="run">Номер сохранённого запуска</label>
+        <input id="run" name="run" type="number" min="1" aria-describedby="run-help" required>
+        <button>Показать</button>
+        <p id="run-help">Возьмите номер из истории запусков. В интерфейсе API выберите GET /runs после авторизации.</p>
+        </form><p id="message" role="status"></p>
         <iframe id="result" title="Результат анализа" sandbox hidden style="width:100%;height:720px;border:1px solid #ddd"></iframe>
         <script>
           const form = document.getElementById('lookup');
